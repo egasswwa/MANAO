@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 
 type BookingContextValue = {
@@ -231,7 +231,6 @@ export function BookingProvider({ children }: { children: ReactNode }) {
 
 function BookingModal({ onClose }: { onClose: () => void }) {
   const titleId = useId();
-  const dateRef = useRef<HTMLInputElement>(null);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [name, setName] = useState("");
@@ -424,34 +423,25 @@ function BookingModal({ onClose }: { onClose: () => void }) {
 
             <div className="mt-8">
               <span className="text-sm text-cream/80">Дата:</span>
-              <div className="flex items-center border-b border-white/45">
+              <div className="relative border-b border-white/45">
+                <span
+                  className={`pointer-events-none absolute inset-0 flex items-center text-base ${date ? "text-cream" : "text-white/35"}`}
+                >
+                  <span className="flex-1">{date ? displayDate(date) : "дд-мм-гггг"}</span>
+                  <span className="grid h-10 w-10 place-items-center text-cream">
+                    <CalendarIcon />
+                  </span>
+                </span>
                 <input
-                  ref={dateRef}
                   name="date"
                   type="date"
                   min={todayISO()}
                   value={date}
                   onChange={(event) => setDate(event.target.value)}
-                  className="sr-only"
                   aria-label="Дата"
                   aria-invalid={Boolean(errors.date)}
+                  className="relative z-10 h-12 w-full cursor-pointer bg-transparent text-base text-transparent scheme-dark [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-datetime-edit]:text-transparent"
                 />
-                <span className={`flex-1 py-3 text-base ${date ? "text-cream" : "text-white/35"}`}>
-                  {date ? displayDate(date) : "дд-мм-гггг"}
-                </span>
-                <button
-                  type="button"
-                  className="grid h-10 w-10 place-items-center text-cream"
-                  aria-label="Открыть календарь"
-                  onClick={() => {
-                    const input = dateRef.current;
-                    if (!input) return;
-                    if (typeof input.showPicker === "function") input.showPicker();
-                    else input.focus();
-                  }}
-                >
-                  <CalendarIcon />
-                </button>
               </div>
               {errors.date ? <span className="mt-2 block text-sm text-gold">{errors.date}</span> : null}
             </div>
