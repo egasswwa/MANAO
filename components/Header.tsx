@@ -24,16 +24,16 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ink">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:h-[4.5rem] md:px-8">
-        <Link href="/" className="shrink-0" aria-label="MANAO, на главную">
+    <header className="sticky top-0 z-40 border-b border-line bg-ink pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 md:h-[4.5rem] md:gap-3 md:px-8">
+        <Link href="/" className="min-w-0 shrink" aria-label="MANAO, на главную">
           <Image
             src="/logo.jpg"
             alt="MANAO — Thai Food'n'Lounge"
             width={973}
             height={340}
             priority
-            className="h-7 w-auto md:h-10"
+            className="h-7 w-auto max-w-[8.5rem] md:h-10 md:max-w-none"
             style={{ width: "auto" }}
           />
         </Link>
@@ -51,12 +51,12 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 md:gap-5">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-5">
           <BookButton className={`${bookClass} hidden sm:inline-flex`}>Забронировать стол</BookButton>
-          <BookButton className={`${bookClass} inline-flex sm:hidden`}>Бронь</BookButton>
+          <BookButton className={`${bookClass} inline-flex px-3 sm:hidden`}>Бронь</BookButton>
           <button
             type="button"
-            className="btn-lift grid h-11 w-11 place-items-center border border-line text-cream md:hidden"
+            className="btn-lift grid h-11 w-11 shrink-0 place-items-center border border-line text-cream md:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Закрыть меню" : "Открыть меню"}

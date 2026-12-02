@@ -72,6 +72,40 @@ function displayDate(iso: string) {
   return `${day}-${month}-${year}`;
 }
 
+function maskDate(raw: string) {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+
+function isoFromText(text: string) {
+  const match = text.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!match) return "";
+  const [, day, month, year] = match;
+  const iso = `${year}-${month}-${day}`;
+  const parsed = new Date(`${iso}T12:00:00`);
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.getFullYear() !== Number(year) ||
+    parsed.getMonth() + 1 !== Number(month) ||
+    parsed.getDate() !== Number(day)
+  ) {
+    return "";
+  }
+  return iso;
+}
+
+function maskTime(raw: string) {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+function validTime(value: string) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 function crescent(cx: number, cy: number, radius: number) {
   const inner = radius * 0.72;
   const shift = radius * 0.42;
@@ -237,7 +271,7 @@ function BookingModal({ onClose }: { onClose: () => void }) {
   const [countryId, setCountryId] = useState<CountryId>("by");
   const [phoneDigits, setPhoneDigits] = useState("");
   const [dialOpen, setDialOpen] = useState(false);
-  const [date, setDate] = useState("");
+  const [dateText, setDateText] = useState("");
   const [time, setTime] = useState("");
   const [guests, setGuests] = useState(1);
   const [consent, setConsent] = useState(false);
@@ -264,8 +298,9 @@ function BookingModal({ onClose }: { onClose: () => void }) {
     const next: Partial<Record<Field, string>> = {};
     if (name.trim().length < 2) next.name = "Введите имя";
     if (phoneDigits.length !== maxDigits(country.groups)) next.phone = "Введите телефон";
-    if (!date || date < todayISO()) next.date = "Выберите дату, не раньше сегодня";
-    if (!time) next.time = "Выберите время";
+    const isoDate = isoFromText(dateText);
+    if (!isoDate || isoDate < todayISO()) next.date = "Введите дату, не раньше сегодня";
+    if (!validTime(time)) next.time = "Введите время";
     if (guests < 1 || guests > 30) next.guests = "Укажите число гостей от 1 до 30";
     if (!consent) next.consent = "Нужно согласие с политикой";
     setErrors(next);
@@ -278,7 +313,7 @@ function BookingModal({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({
           name: name.trim(),
           phone: `${country.dial}${phoneDigits}`,
-          date,
+          date: isoDate,
           time,
           guests,
         }),
@@ -296,16 +331,16 @@ function BookingModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center">
       <button type="button" aria-label="Закрыть" className="absolute inset-0 bg-black/75" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-y-auto rounded-2xl border border-white/20 bg-ink px-6 py-8 sm:px-8"
+        className="relative my-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-lg flex-col overflow-y-auto rounded-2xl border border-white/20 bg-ink px-6 py-8 sm:px-8"
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="font-display text-4xl text-cream">
+          <h2 id={titleId} className="min-w-0 font-display text-4xl break-words text-cream">
             {submitted ? "Заявка отправлена" : "Бронирование стола"}
           </h2>
           <button
@@ -367,7 +402,7 @@ function BookingModal({ onClose }: { onClose: () => void }) {
                   {dialOpen ? (
                     <ul
                       role="listbox"
-                      className="absolute top-full left-0 z-10 mt-2 max-h-60 w-64 overflow-auto rounded-md border border-line bg-ink py-1 shadow-lg"
+                      className="absolute top-full left-0 z-10 mt-2 max-h-60 w-[min(16rem,calc(100vw-3rem))] overflow-auto rounded-md border border-line bg-ink py-1 shadow-lg"
                     >
                       {countries.map((item) => (
                         <li key={item.id}>
@@ -410,37 +445,64 @@ function BookingModal({ onClose }: { onClose: () => void }) {
 
             <label className="mt-8 block">
               <span className="text-sm text-cream/80">Время:</span>
-              <input
-                name="time"
-                type="time"
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-                className={`${lineClass} scheme-dark`}
-                aria-invalid={Boolean(errors.time)}
-              />
+              <div className="relative border-b border-white/45">
+                <input
+                  name="time"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="чч:мм"
+                  value={time}
+                  onChange={(event) => setTime(maskTime(event.target.value))}
+                  aria-invalid={Boolean(errors.time)}
+                  className="h-12 w-full bg-transparent pr-12 text-base text-cream outline-none placeholder:text-white/35"
+                />
+                <span className="pointer-events-none absolute top-0 right-0 grid h-12 w-12 place-items-center text-cream">
+                  <ClockIcon />
+                </span>
+                <input
+                  type="time"
+                  tabIndex={-1}
+                  aria-label="Открыть выбор времени"
+                  value={validTime(time) ? time : ""}
+                  onChange={(event) => {
+                    if (event.target.value) setTime(event.target.value);
+                  }}
+                  className="absolute top-0 right-0 h-12 w-12 cursor-pointer opacity-0"
+                />
+              </div>
               {errors.time ? <span className="mt-2 block text-sm text-gold">{errors.time}</span> : null}
             </label>
 
             <div className="mt-8">
               <span className="text-sm text-cream/80">Дата:</span>
               <div className="relative border-b border-white/45">
-                <span
-                  className={`pointer-events-none absolute inset-0 flex items-center text-base ${date ? "text-cream" : "text-white/35"}`}
-                >
-                  <span className="flex-1">{date ? displayDate(date) : "дд-мм-гггг"}</span>
-                  <span className="grid h-10 w-10 place-items-center text-cream">
-                    <CalendarIcon />
-                  </span>
-                </span>
                 <input
                   name="date"
-                  type="date"
-                  min={todayISO()}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="дд-мм-гггг"
+                  value={dateText}
+                  onChange={(event) => setDateText(maskDate(event.target.value))}
                   aria-label="Дата"
                   aria-invalid={Boolean(errors.date)}
-                  className="relative z-10 h-12 w-full cursor-pointer bg-transparent text-base text-transparent scheme-dark [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-datetime-edit]:text-transparent"
+                  className="h-12 w-full bg-transparent pr-12 text-base text-cream outline-none placeholder:text-white/35"
+                />
+                <span className="pointer-events-none absolute top-0 right-0 grid h-12 w-12 place-items-center text-cream">
+                  <CalendarIcon />
+                </span>
+                <input
+                  type="date"
+                  tabIndex={-1}
+                  min={todayISO()}
+                  aria-label="Открыть календарь"
+                  value={(() => {
+                    const iso = isoFromText(dateText);
+                    return iso && iso >= todayISO() ? iso : "";
+                  })()}
+                  onChange={(event) => {
+                    if (event.target.value) setDateText(displayDate(event.target.value));
+                  }}
+                  className="absolute top-0 right-0 h-12 w-12 cursor-pointer opacity-0"
                 />
               </div>
               {errors.date ? <span className="mt-2 block text-sm text-gold">{errors.date}</span> : null}
@@ -448,19 +510,29 @@ function BookingModal({ onClose }: { onClose: () => void }) {
 
             <div className="mt-8">
               <span className="text-sm text-cream/80">Гостей:</span>
-              <div className="mt-3 flex items-center gap-6 border-b border-white/45 pb-3">
+              <div className="mt-3 flex items-center gap-4 border-b border-white/45 pb-3">
                 <button
                   type="button"
-                  className="btn-lift grid h-8 w-8 place-items-center text-lg text-cream"
+                  className="btn-lift grid h-11 w-11 place-items-center text-lg text-cream"
                   aria-label="Меньше гостей"
                   onClick={() => setGuests((value) => Math.max(1, value - 1))}
                 >
                   −
                 </button>
-                <span className="min-w-6 text-center text-cream">{guests}</span>
+                <input
+                  inputMode="numeric"
+                  aria-label="Число гостей"
+                  value={String(guests)}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, "").slice(0, 2);
+                    if (!digits) return;
+                    setGuests(Math.min(30, Math.max(1, Number(digits))));
+                  }}
+                  className="w-12 bg-transparent text-center text-base text-cream outline-none"
+                />
                 <button
                   type="button"
-                  className="btn-lift grid h-8 w-8 place-items-center text-lg text-cream"
+                  className="btn-lift grid h-11 w-11 place-items-center text-lg text-cream"
                   aria-label="Больше гостей"
                   onClick={() => setGuests((value) => Math.min(30, value + 1))}
                 >
@@ -510,6 +582,15 @@ function CalendarIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="3.5" y="5" width="17" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
       <path d="M8 3.5v3M16 3.5v3M3.5 9.5h17" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 8v4.5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

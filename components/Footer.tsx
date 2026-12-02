@@ -4,7 +4,7 @@ import { nav, site } from "@/lib/site";
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-ink">
+    <footer className="border-t border-line bg-ink pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1fr] md:px-8">
         <div>
           <Link href="/" aria-label="MANAO, на главную">

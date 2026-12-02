@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { BookingProvider } from "@/components/Booking";
@@ -18,6 +18,12 @@ const display = Cormorant_Garamond({
   weight: ["500", "600", "700"],
   variable: "--font-cormorant",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: {

@@ -5,8 +5,8 @@ export function MenuBoard({ items }: { items: MenuItem[] }) {
 
   return (
     <div>
-      <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-ink/95 px-4 backdrop-blur md:top-[4.5rem] md:mx-0 md:px-0">
-        <nav className="flex gap-2 overflow-x-auto py-3" aria-label="Категории меню">
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-4 border-b border-line bg-ink/95 px-4 backdrop-blur md:top-[calc(4.5rem+env(safe-area-inset-top))] md:mx-0 md:px-0">
+        <nav className="flex touch-pan-x gap-2 overflow-x-auto py-3" aria-label="Категории меню">
           {categories.map((category) => (
             <a
               key={category.id}
@@ -23,8 +23,8 @@ export function MenuBoard({ items }: { items: MenuItem[] }) {
         {categories.map((category) => {
           const dishes = items.filter((item) => item.category === category.name);
           return (
-            <section key={category.id} id={category.id} className="scroll-mt-36 py-12 md:py-16">
-              <h2 className="font-display text-4xl text-cream md:text-5xl">{category.name}</h2>
+            <section key={category.id} id={category.id} className="scroll-mt-[calc(9rem+env(safe-area-inset-top))] py-12 md:py-16">
+              <h2 className="font-display text-4xl break-words text-cream md:text-5xl">{category.name}</h2>
               {dishes.length === 0 ? (
                 <p className="mt-6 text-muted">Меню скоро появится</p>
               ) : (
@@ -47,7 +47,7 @@ export function MenuBoard({ items }: { items: MenuItem[] }) {
                             {[dish.spicy ? "Spicy" : "", dish.vegan ? "Vegan" : ""].filter(Boolean).join(" · ")}
                           </p>
                         ) : null}
-                        <h3 className="text-[15px] leading-snug font-semibold tracking-[0.02em] text-cream uppercase">{dish.name}</h3>
+                        <h3 className="text-[15px] leading-snug font-semibold tracking-[0.02em] break-words text-cream uppercase">{dish.name}</h3>
                         {dish.description ? <p className="mt-2 text-[13px] leading-relaxed text-[#c56b3a]">{dish.description}</p> : null}
                         {dish.variants?.length ? (
                           <ul className="mt-4 space-y-2">
