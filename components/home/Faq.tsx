@@ -47,9 +47,13 @@ export function Faq() {
                     {isOpen ? "×" : "+"}
                   </span>
                 </button>
-                {isOpen ? (
-                  <p className="max-w-xl pb-6 text-sm leading-7 whitespace-pre-line text-muted">{item.answer}</p>
-                ) : null}
+                <div
+                  className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                >
+                  <div className="overflow-hidden" aria-hidden={!isOpen}>
+                    <p className="max-w-xl pb-6 text-sm leading-7 whitespace-pre-line text-muted">{item.answer}</p>
+                  </div>
+                </div>
               </li>
             );
           })}
